@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -51,10 +52,13 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(
             @Valid @RequestBody LoginRequest datos
     ) {
-        Usuario usuario = usuarioService.buscarPorCorreo(datos.correo());
+        Usuario usuario = usuarioService.buscarParaLogin(datos.correo());
 
         if (!passwordEncoder.matches(datos.password(), usuario.getPassword())) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Credenciales incorrectas"
+            );
         }
 
         return ResponseEntity.ok(crearRespuesta(usuario));

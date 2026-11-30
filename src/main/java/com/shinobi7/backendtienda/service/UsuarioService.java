@@ -30,7 +30,7 @@ public class UsuarioService {
             String correo,
             String password
     ) {
-        String correoNormalizado = correo.toLowerCase().trim();
+        String correoNormalizado = correo.trim().toLowerCase();
         String runNormalizado = run.trim();
 
         if (usuarioRepository.existsByCorreoIgnoreCase(correoNormalizado)) {
@@ -59,13 +59,14 @@ public class UsuarioService {
         return usuarioRepository.save(usuario);
     }
 
-    public Usuario buscarPorCorreo(String correo) {
-        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(
-                correo.trim()
-        ).orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND,
-                "Usuario no encontrado"
-        ));
+    public Usuario buscarParaLogin(String correo) {
+        String correoNormalizado = correo.trim().toLowerCase();
+
+        Usuario usuario = usuarioRepository.findByCorreoIgnoreCase(correoNormalizado)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Credenciales incorrectas"
+                ));
 
         if (!Boolean.TRUE.equals(usuario.getActivo())) {
             throw new ResponseStatusException(
@@ -75,6 +76,16 @@ public class UsuarioService {
         }
 
         return usuario;
+    }
+
+    public Usuario buscarPorCorreo(String correo) {
+        String correoNormalizado = correo.trim().toLowerCase();
+
+        return usuarioRepository.findByCorreoIgnoreCase(correoNormalizado)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Usuario no encontrado"
+                ));
     }
 
     public List<Usuario> listarUsuarios() {

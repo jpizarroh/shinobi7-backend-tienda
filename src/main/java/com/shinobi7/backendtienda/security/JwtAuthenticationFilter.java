@@ -46,23 +46,39 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = authorization.substring(7);
 
+        String correo;
+
         try {
-            String correo = jwtService.obtenerCorreo(token);
+            correo = jwtService.obtenerCorreo(token);
 
-            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+            if (!jwtService.validarToken(token, correo)) {
+                SecurityContextHolder.clearContext();
+                filterChain.doFilter(request, response);
+                return;
+            }
 
-                Usuario usuario = usuarioRepository
-                        .findByCorreoIgnoreCase(correo)
-                        .orElse(null);
+        } catch (RuntimeException e) {
+            SecurityContextHolder.clearContext();
+            filterChain.doFilter(request, response);
+            return;
+        }
 
-                if (usuario != null
-                        && Boolean.TRUE.equals(usuario.getActivo())
-                        && jwtService.validarToken(token, correo)) {
+        if (SecurityContextHolder.getContext().getAuthentication() == null) {
 
-                    String rol = usuario.getRol()
-                            .replace("ROLE_", "")
-                            .trim()
-                            .toUpperCase();
+            Usuario usuario = usuarioRepository
+                    .findByCorreoIgnoreCase(correo)
+                    .orElse(null);
+
+            if (usuario != null
+                    && Boolean.TRUE.equals(usuario.getActivo())
+                    && usuario.getRol() != null) {
+
+                String rol = usuario.getRol()
+                        .replace("ROLE_", "")
+                        .trim()
+                        .toUpperCase();
+
+                if (!rol.isBlank()) {
 
                     UsernamePasswordAuthenticationToken autenticacion =
                             new UsernamePasswordAuthenticationToken(
@@ -77,9 +93,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             .setAuthentication(autenticacion);
                 }
             }
-
-        } catch (Exception e) {
-            SecurityContextHolder.clearContext();
         }
 
         filterChain.doFilter(request, response);

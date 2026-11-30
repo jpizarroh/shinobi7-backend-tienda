@@ -29,17 +29,37 @@ public class JwtService {
     public void init() {
         byte[] keyBytes = Decoders.BASE64.decode(secret);
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
+
+        if (expiration <= 0) {
+            throw new IllegalStateException(
+                    "La duración del token JWT debe ser mayor que cero"
+            );
+        }
     }
 
     public String generarToken(String correo, String rol) {
+
+        if (correo == null || correo.isBlank()) {
+            throw new IllegalArgumentException("El correo es obligatorio");
+        }
+
+        if (rol == null || rol.isBlank()) {
+            throw new IllegalArgumentException("El rol es obligatorio");
+        }
+
         Date ahora = new Date();
-        Date expiracion = new Date(ahora.getTime() + expiration);
+        Date fechaExpiracion = new Date(ahora.getTime() + expiration);
+
+        String rolNormalizado = rol
+                .replace("ROLE_", "")
+                .trim()
+                .toUpperCase();
 
         return Jwts.builder()
-                .claims(Map.of("roles", List.of(rol.replace("ROLE_", ""))))
-                .subject(correo)
+                .claims(Map.of("roles", List.of(rolNormalizado)))
+                .subject(correo.trim().toLowerCase())
                 .issuedAt(ahora)
-                .expiration(expiracion)
+                .expiration(fechaExpiracion)
                 .signWith(signingKey)
                 .compact();
     }
@@ -64,8 +84,14 @@ public class JwtService {
         try {
             Claims claims = obtenerClaims(token);
 
-            return claims.getSubject().equals(correo)
-                    && claims.getExpiration().after(new Date());
+            String subject = claims.getSubject();
+            Date fechaExpiracion = claims.getExpiration();
+
+            return subject != null
+                    && correo != null
+                    && subject.equalsIgnoreCase(correo.trim())
+                    && fechaExpiracion != null
+                    && fechaExpiracion.after(new Date());
 
         } catch (Exception e) {
             return false;
